@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="App">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icon-167.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
+    <link rel="apple-touch-icon" sizes="120x120" href="icon-120.png">
+    <link rel="manifest" href="manifest.json">
+    <title>App</title>
+    <style>
+        * { margin: 0; padding: 0; }
+
+        html {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #000;
+            overflow: hidden;
+        }
+
+        body {
+            position: fixed;
+            /* 向上延伸覆盖刘海区域 */
+            top: calc(0px - env(safe-area-inset-top, 0px));
+            left: 0;
+            /* 高度 = 屏幕 + 上方安全区 + 下方安全区 */
+            width: 100%;
+            height: calc(100% + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+            overflow: hidden;
+            background: #000;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .screen {
+            position: fixed;
+            top: calc(0px - env(safe-area-inset-top, 0px));
+            left: 0;
+            display: none;
+            width: 100%;
+            height: calc(100% + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .screen.on { display: block; }
+
+        .screen img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+        }
+
+        .hotspot {
+            position: absolute;
+            z-index: 10;
+            -webkit-tap-highlight-color: rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="screen on" id="s1">
+        <img src="1.jpg">
+        <div class="hotspot" id="h1" data-to="2"></div>
+    </div>
+    <div class="screen" id="s2">
+        <img src="2.jpg">
+        <div class="hotspot" id="h2" data-to="3"></div>
+    </div>
+    <div class="screen" id="s3">
+        <img src="3.jpg">
+        <div class="hotspot" id="h3" data-to="4"></div>
+    </div>
+    <div class="screen" id="s4">
+        <img src="4.jpg">
+    </div>
+
+    <script>
+    var cfg = {
+        1: { l:80, t:25, w:15, h:15 },
+        2: { l:5,  t:25, w:13, h:15 },
+        3: { l:10, t:35, w:15, h:10 }
+    };
+
+    var cur = 1, lock = false;
+    var W = screen.width  || 414;
+    var H = screen.height || 896;
+
+    function hs() {
+        for (var k in cfg) {
+            var h = document.getElementById('h' + k);
+            if (!h) continue;
+            h.style.left   = (cfg[k].l * W / 100) + 'px';
+            h.style.top    = (cfg[k].t * H / 100) + 'px';
+            h.style.width  = (cfg[k].w * W / 100) + 'px';
+            h.style.height = (cfg[k].h * H / 100) + 'px';
+        }
+    }
+
+    function go(n) {
+        if (lock || n === cur || n < 1 || n > 4) return;
+        lock = true;
+
+        var a = document.getElementById('s' + cur);
+        var b = document.getElementById('s' + n);
+
+        b.classList.add('on');
+        b.style.WebkitTransform = 'translate3d(' + W + 'px,0,0)';
+        b.style.transform       = 'translate3d(' + W + 'px,0,0)';
+        b.style.WebkitTransition = 'none';
+        b.style.transition       = 'none';
+        b.offsetHeight;
+
+        var tr = '-webkit-transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94)';
+        b.style.WebkitTransition = tr;
+        b.style.transition       = 'transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94)';
+        a.style.WebkitTransition = tr;
+        a.style.transition       = 'transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94)';
+
+        a.style.WebkitTransform = 'translate3d(-' + W + 'px,0,0)';
+        a.style.transform       = 'translate3d(-' + W + 'px,0,0)';
+        b.style.WebkitTransform = 'translate3d(0,0,0)';
+        b.style.transform       = 'translate3d(0,0,0)';
+
+        cur = n;
+
+        setTimeout(function() {
+            a.classList.remove('on');
+            a.style.WebkitTransform = '';
+            a.style.transform       = '';
+            a.style.WebkitTransition = '';
+            a.style.transition       = '';
+            b.style.WebkitTransform = '';
+            b.style.transform       = '';
+            b.style.WebkitTransition = '';
+            b.style.transition       = '';
+            lock = false;
+        }, 420);
+    }
+
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('hotspot')) go(+e.target.dataset.to);
+    });
+
+    hs();
+    window.addEventListener('resize', hs);
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(function(){});
+    }
+    </script>
+</body>
+</html>
